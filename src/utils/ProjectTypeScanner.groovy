@@ -1,3 +1,5 @@
+package utils
+
 class ProjectTypeScanner implements Serializable {
     private final def steps
 

@@ -1,4 +1,5 @@
 @Library('shared-lib@master') _
+import utils.ProjectTypeScanner
 
 def projects = [
     'Project 1': [
