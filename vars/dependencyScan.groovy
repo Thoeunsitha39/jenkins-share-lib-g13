@@ -15,10 +15,15 @@ def call(Map config = [:]){
     }.join('\n')
 
     script{
-            sh """
-            mkdir -p '${reportDir}'
-            """
+            def xmlReport = "${reportDir}/dependency-check-report.xml"
+            withEnv(["REPORT_DIR=${reportDir}", "XML_REPORT=${xmlReport}"]) {
+                sh '''
+                    mkdir -p -- "$REPORT_DIR"
+                    rm -f -- "$XML_REPORT"
+                '''
+            }
             dependencyCheck(
+                    stopBuild: true,
                     nvdCredentialsId: "NVD-API-KEY",
                     additionalArguments: """
                         --project "${projectName}"
@@ -33,9 +38,13 @@ def call(Map config = [:]){
                     odcInstallation: 'OWASP-Dependency-Check'
                 )
 
-            // Publish vulnerability results reports  
-             dependencyCheckPublisher(
-                    pattern: '**/dependency-check-report.xml',
+            if (!fileExists(xmlReport)) {
+                sh 'find . -type f -name "dependency-check*.xml" -print'
+                error("Missing ${xmlReport}. Check the Dependency-Check scan output above.")
+            }
+
+            dependencyCheckPublisher(
+                    pattern: xmlReport,
                     //failedTotalCritical: 5,
                     // failedTotalHigh: 5 , 
                     stopBuild: false  
