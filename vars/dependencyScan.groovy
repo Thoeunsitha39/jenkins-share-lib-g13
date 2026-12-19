@@ -19,7 +19,7 @@ def call(Map config = [:]){
             mkdir -p '${reportDir}'
             """
             dependencyCheck(
-                    nvdCredentialsId: "nvd-api-key",
+                    nvdCredentialsId: "NVD-API-KEY",
                     additionalArguments: """
                         --project "${projectName}"
                         --scan "${scanPath}"

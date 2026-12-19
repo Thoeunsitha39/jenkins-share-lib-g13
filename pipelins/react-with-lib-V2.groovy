@@ -17,6 +17,8 @@ pipeline {
                 sh "npm ci" // clean install  
             }
         }
+
+        // check for vulnerabilities in the project dependencies
         stage("OWSAP Dependency Check"){
             steps{
             
