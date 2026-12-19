@@ -89,9 +89,8 @@ pipeline {
         stage("Build"){
             steps{
                script{
-                def imageName = dockerBuild(
-                    imageName: "${FULL_IMAGE}", 
-                    imageTag: 'v1.0.0',
+                dockerBuild(
+                    imageName: env.FULL_IMAGE,
                     dockerfile: "lib.Dockerfile" ,
                     template: "react.Dockerfile"
                 )
@@ -116,7 +115,7 @@ pipeline {
             }
         }
 
-        stage("Trivy Image Scan & Report "){
+        stage("Trivy Image Scan & Report"){
             steps{
                 script{
                     // load the custom HTML template from the shared library (resources/trivy/html.tpl)
@@ -147,8 +146,6 @@ pipeline {
                     --output trivy-report.json \
                     ${FULL_IMAGE}
 
-                    SCAN_STATUS=\$?
-
                     echo "Generating Trivy HTML report..."
 
                     docker run --rm \
@@ -165,39 +162,27 @@ pipeline {
                     --output trivy-report.html \
                     ${FULL_IMAGE}
 
-                    HTML_STATUS=\$?
-
-                    if [ \$HTML_STATUS -ne 0 ]; then
-                        exit \$HTML_STATUS
-                    fi
-
-                    exit \$SCAN_STATUS
-
+                    test -s trivy-report.html
+                    test -s trivy-report.css
+                    test -s trivy-report.json
                     """
                 }
 
+                archiveArtifacts(
+                    artifacts: 'trivy-report.html,trivy-report.css,trivy-report.json',
+                    fingerprint: true
+                )
+                publishHTML(target: [
+                    reportName: 'Trivy Security Report',
+                    reportDir: '.',
+                    includes: 'trivy-report.html,trivy-report.css',
+                    reportFiles: 'trivy-report.html',
+                    reportTitles: 'Container Vulnerability Report',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true,
+                    allowMissing: false
+                ])
             }
-        }
-      
-    }
-
-    post {
-        always{
-            // store file in build for us to view 
-             archiveArtifacts(
-                artifacts: 'trivy-report.*',
-                allowEmptyArchive: true,
-                fingerprint: true
-            )
-            publishHTML(target: [
-                reportName: 'Trivy Security Report',
-                reportDir: '.',
-                reportFiles: 'trivy-report.html',
-                reportTitles: 'Container Vulnerability Report',
-                keepAll: true,
-                alwaysLinkToLastBuild: true,
-                allowMissing: true
-            ])
         }
     }
 }
